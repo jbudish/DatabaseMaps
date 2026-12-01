@@ -1,3 +1,5 @@
+const { fetchAllRecords } = require("./airtable");
+
 const BASE_ID = "appK0kZ3NoUZhIjCr";
 const TABLE_NAME = "Companies";
 const TOKEN = process.env.AIRTABLE_TOKEN;
@@ -9,35 +11,14 @@ if (!TOKEN) {
 
 const FIELDS = ["Company"];
 
-async function fetchAllRecords() {
-  const records = [];
-  let offset;
-
-  do {
-    const params = new URLSearchParams({ pageSize: "100" });
-    FIELDS.forEach((f) => params.append("fields[]", f));
-    if (offset) params.set("offset", offset);
-
-    const url = `https://api.airtable.com/v0/${BASE_ID}/${encodeURIComponent(TABLE_NAME)}?${params.toString()}`;
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${TOKEN}` } });
-
-    if (!res.ok) {
-      const body = await res.text();
-      throw new Error(`Airtable API error ${res.status}: ${body}`);
-    }
-
-    const data = await res.json();
-    records.push(...data.records);
-    offset = data.offset;
-    if (offset) await new Promise((r) => setTimeout(r, 250));
-  } while (offset);
-
-  return records;
-}
-
 async function main() {
   console.log("Fetching Companies...");
-  const records = await fetchAllRecords();
+  const records = await fetchAllRecords({
+    baseId: BASE_ID,
+    tableName: TABLE_NAME,
+    fields: FIELDS,
+    token: TOKEN,
+  });
   console.log(`Fetched ${records.length} records.`);
 
   const companies = records.map((r) => ({
